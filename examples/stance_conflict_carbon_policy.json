@@ -1,0 +1,253 @@
+{
+  "schema_version": "0.1",
+  "title": "Carbon Policy Debate: Shared Definitions, Conflicting Postulates",
+  "description": "Two policy stances share identical quantitative definitions of 'net_beneficial' (combining emission reduction and GDP impact bounds), yet reach opposite conclusions on carbon tax due to conflicting empirical postulates.",
+  "sorts": [
+    {
+      "name": "Policy",
+      "description": "A climate policy instrument"
+    }
+  ],
+  "symbols": [
+    {
+      "name": "carbon_tax",
+      "params": [],
+      "return_sort": { "type": "domain", "name": "Policy" },
+      "description": "Economy-wide carbon tax policy"
+    },
+    {
+      "name": "green_subsidy",
+      "params": [],
+      "return_sort": { "type": "domain", "name": "Policy" },
+      "description": "Clean technology R&D subsidy policy"
+    },
+    {
+      "name": "emission_cut_pct",
+      "params": [{ "type": "domain", "name": "Policy" }],
+      "return_sort": { "type": "int" },
+      "description": "Projected percentage reduction in emissions over 10 years"
+    },
+    {
+      "name": "gdp_cost_bps",
+      "params": [{ "type": "domain", "name": "Policy" }],
+      "return_sort": { "type": "int" },
+      "description": "Projected annual GDP cost in basis points (100 bps = 1%)"
+    },
+    {
+      "name": "min_cut_target",
+      "params": [],
+      "return_sort": { "type": "int" },
+      "description": "Minimum required emission cut percentage"
+    },
+    {
+      "name": "max_acceptable_cost",
+      "params": [],
+      "return_sort": { "type": "int" },
+      "description": "Maximum socially acceptable GDP cost in basis points"
+    }
+  ],
+  "definitions": [
+    {
+      "name": "meets_climate_target",
+      "params": [{ "name": "p", "sort": { "type": "domain", "name": "Policy" } }],
+      "return_sort": { "type": "bool" },
+      "body": {
+        "op": "ge",
+        "left": {
+          "op": "app",
+          "symbol": "emission_cut_pct",
+          "args": [{ "op": "var", "name": "p" }]
+        },
+        "right": { "op": "app", "symbol": "min_cut_target", "args": [] }
+      },
+      "natural_text": "A policy meets the climate target iff its emission cut is at least min_cut_target."
+    },
+    {
+      "name": "economically_tolerable",
+      "params": [{ "name": "p", "sort": { "type": "domain", "name": "Policy" } }],
+      "return_sort": { "type": "bool" },
+      "body": {
+        "op": "le",
+        "left": {
+          "op": "app",
+          "symbol": "gdp_cost_bps",
+          "args": [{ "op": "var", "name": "p" }]
+        },
+        "right": { "op": "app", "symbol": "max_acceptable_cost", "args": [] }
+      },
+      "natural_text": "A policy is economically tolerable iff its GDP cost does not exceed max_acceptable_cost."
+    },
+    {
+      "name": "net_beneficial",
+      "params": [{ "name": "p", "sort": { "type": "domain", "name": "Policy" } }],
+      "return_sort": { "type": "bool" },
+      "body": {
+        "op": "and",
+        "args": [
+          {
+            "op": "app",
+            "symbol": "meets_climate_target",
+            "args": [{ "op": "var", "name": "p" }]
+          },
+          {
+            "op": "app",
+            "symbol": "economically_tolerable",
+            "args": [{ "op": "var", "name": "p" }]
+          }
+        ]
+      },
+      "natural_text": "A policy is net_beneficial iff it both meets the climate target and is economically tolerable."
+    }
+  ],
+  "postulates": [
+    {
+      "id": "p_shared_cut_target",
+      "kind": { "type": "fundamental" },
+      "formula": {
+        "op": "eq",
+        "left": { "op": "app", "symbol": "min_cut_target", "args": [] },
+        "right": { "op": "int_lit", "value": 30 }
+      },
+      "natural_text": "Both stances agree the minimum emission cut target is 30%."
+    },
+    {
+      "id": "p_shared_cost_cap",
+      "kind": { "type": "fundamental" },
+      "formula": {
+        "op": "eq",
+        "left": { "op": "app", "symbol": "max_acceptable_cost", "args": [] },
+        "right": { "op": "int_lit", "value": 100 }
+      },
+      "natural_text": "Both stances agree the maximum acceptable GDP cost is 100 bps (1.0%)."
+    },
+    {
+      "id": "p_shared_tax_cut",
+      "kind": {
+        "type": "auxiliary",
+        "condition_note": "Consensus elasticity estimate for carbon pricing"
+      },
+      "formula": {
+        "op": "ge",
+        "left": {
+          "op": "app",
+          "symbol": "emission_cut_pct",
+          "args": [{ "op": "app", "symbol": "carbon_tax", "args": [] }]
+        },
+        "right": { "op": "int_lit", "value": 35 }
+      },
+      "natural_text": "Carbon tax achieves at least a 35% emission cut."
+    },
+    {
+      "id": "p_tax_low_cost",
+      "kind": {
+        "type": "auxiliary",
+        "condition_note": "Assumes revenue recycling offsets regressive drag"
+      },
+      "formula": {
+        "op": "le",
+        "left": {
+          "op": "app",
+          "symbol": "gdp_cost_bps",
+          "args": [{ "op": "app", "symbol": "carbon_tax", "args": [] }]
+        },
+        "right": { "op": "int_lit", "value": 80 }
+      },
+      "natural_text": "Pro-tax stance: with revenue recycling, carbon tax GDP cost is at most 80 bps."
+    },
+    {
+      "id": "p_tax_high_cost",
+      "kind": {
+        "type": "auxiliary",
+        "condition_note": "Assumes carbon leakage and energy-intensive industry contraction"
+      },
+      "formula": {
+        "op": "ge",
+        "left": {
+          "op": "app",
+          "symbol": "gdp_cost_bps",
+          "args": [{ "op": "app", "symbol": "carbon_tax", "args": [] }]
+        },
+        "right": { "op": "int_lit", "value": 150 }
+      },
+      "natural_text": "Anti-tax stance: carbon tax incurs at least 150 bps GDP cost."
+    },
+    {
+      "id": "p_subsidy_effective",
+      "kind": {
+        "type": "auxiliary",
+        "condition_note": "Assumes rapid learning-curve cost declines in clean tech"
+      },
+      "formula": {
+        "op": "and",
+        "args": [
+          {
+            "op": "ge",
+            "left": {
+              "op": "app",
+              "symbol": "emission_cut_pct",
+              "args": [{ "op": "app", "symbol": "green_subsidy", "args": [] }]
+            },
+            "right": { "op": "int_lit", "value": 32 }
+          },
+          {
+            "op": "le",
+            "left": {
+              "op": "app",
+              "symbol": "gdp_cost_bps",
+              "args": [{ "op": "app", "symbol": "green_subsidy", "args": [] }]
+            },
+            "right": { "op": "int_lit", "value": 60 }
+          }
+        ]
+      },
+      "natural_text": "Green subsidies achieve >= 32% emission cut at <= 60 bps GDP cost."
+    }
+  ],
+  "claims": [
+    {
+      "id": "c_carbon_tax_beneficial",
+      "formula": {
+        "op": "app",
+        "symbol": "net_beneficial",
+        "args": [{ "op": "app", "symbol": "carbon_tax", "args": [] }]
+      },
+      "natural_text": "Carbon tax is net beneficial."
+    },
+    {
+      "id": "c_green_subsidy_beneficial",
+      "formula": {
+        "op": "app",
+        "symbol": "net_beneficial",
+        "args": [{ "op": "app", "symbol": "green_subsidy", "args": [] }]
+      },
+      "natural_text": "Green subsidy is net beneficial."
+    }
+  ],
+  "stances": [
+    {
+      "id": "pro_carbon_tax",
+      "name": "Revenue-Recycled Carbon Tax Stance",
+      "adopted_postulates": [
+        "p_shared_cut_target",
+        "p_shared_cost_cap",
+        "p_shared_tax_cut",
+        "p_tax_low_cost"
+      ],
+      "claims": ["c_carbon_tax_beneficial"],
+      "derivation": []
+    },
+    {
+      "id": "subsidy_first",
+      "name": "Subsidy-First / Anti-Carbon-Tax Stance",
+      "adopted_postulates": [
+        "p_shared_cut_target",
+        "p_shared_cost_cap",
+        "p_shared_tax_cut",
+        "p_tax_high_cost",
+        "p_subsidy_effective"
+      ],
+      "claims": ["c_green_subsidy_beneficial"],
+      "derivation": []
+    }
+  ]
+}

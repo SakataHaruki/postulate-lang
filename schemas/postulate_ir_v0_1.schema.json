@@ -1,0 +1,798 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Document",
+  "description": "Top-level postulate-lang Typed IR document (v0.1).",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "title"
+  ],
+  "properties": {
+    "claims": {
+      "description": "Target conclusions / claims to be checked against stances.",
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Claim"
+      }
+    },
+    "definitions": {
+      "description": "Conservative definitions: `name(params) : return_sort := body` (strictly acyclic).",
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Definition"
+      }
+    },
+    "description": {
+      "description": "Optional context or background note.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "postulates": {
+      "description": "Falsifiable assumptions / postulates (fundamental or auxiliary).",
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Postulate"
+      }
+    },
+    "schema_version": {
+      "description": "IR schema version (must be \"0.1\").",
+      "type": "string"
+    },
+    "sorts": {
+      "description": "Uninterpreted domain sorts used by symbols and quantifiers.",
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/SortDecl"
+      }
+    },
+    "stances": {
+      "description": "Named stances combining a subset of postulates with claimed conclusions and optional derivation steps.",
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Stance"
+      }
+    },
+    "symbols": {
+      "description": "Primitive propositions, constants, predicates, and uninterpreted functions.",
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/SymbolDecl"
+      }
+    },
+    "title": {
+      "description": "Human-readable title of the argument / topic.",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "Claim": {
+      "description": "Target conclusion / claim.",
+      "type": "object",
+      "required": [
+        "formula",
+        "id",
+        "natural_text"
+      ],
+      "properties": {
+        "formula": {
+          "$ref": "#/definitions/Expr"
+        },
+        "id": {
+          "type": "string"
+        },
+        "natural_text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Definition": {
+      "description": "Pure, conservative definition (`name(params) : return_sort := body`). By syntactic construction, definitions can only introduce a fresh abbreviation and cannot assert arbitrary constraints on existing symbols.",
+      "type": "object",
+      "required": [
+        "body",
+        "name",
+        "natural_text",
+        "return_sort"
+      ],
+      "properties": {
+        "body": {
+          "$ref": "#/definitions/Expr"
+        },
+        "name": {
+          "type": "string"
+        },
+        "natural_text": {
+          "type": "string"
+        },
+        "params": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/TypedParam"
+          }
+        },
+        "return_sort": {
+          "$ref": "#/definitions/Sort"
+        }
+      },
+      "additionalProperties": false
+    },
+    "DerivationStep": {
+      "description": "Optional intermediate derivation step for localizing deductive leaps within a stance.",
+      "type": "object",
+      "required": [
+        "conclusion",
+        "id",
+        "natural_text",
+        "premises"
+      ],
+      "properties": {
+        "conclusion": {
+          "$ref": "#/definitions/Expr"
+        },
+        "id": {
+          "type": "string"
+        },
+        "natural_text": {
+          "type": "string"
+        },
+        "premises": {
+          "description": "IDs of adopted postulates, definitions, or preceding derivation steps used in this step.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Expr": {
+      "description": "Typed logical/arithmetic expression AST (propositional core + Typed FOL + LIA/LRA).",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "value"
+          ],
+          "properties": {
+            "op": {
+              "type": "string",
+              "enum": [
+                "bool_lit"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "value"
+          ],
+          "properties": {
+            "op": {
+              "type": "string",
+              "enum": [
+                "int_lit"
+              ]
+            },
+            "value": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "value"
+          ],
+          "properties": {
+            "op": {
+              "type": "string",
+              "enum": [
+                "real_lit"
+              ]
+            },
+            "value": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "name",
+            "op"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "var"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "symbol"
+          ],
+          "properties": {
+            "args": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Expr"
+              }
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "app"
+              ]
+            },
+            "symbol": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "arg",
+            "op"
+          ],
+          "properties": {
+            "arg": {
+              "$ref": "#/definitions/Expr"
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "not"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "args",
+            "op"
+          ],
+          "properties": {
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Expr"
+              }
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "and"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "args",
+            "op"
+          ],
+          "properties": {
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Expr"
+              }
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "or"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "conclusion",
+            "op",
+            "premise"
+          ],
+          "properties": {
+            "conclusion": {
+              "$ref": "#/definitions/Expr"
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "implies"
+              ]
+            },
+            "premise": {
+              "$ref": "#/definitions/Expr"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "left",
+            "op",
+            "right"
+          ],
+          "properties": {
+            "left": {
+              "$ref": "#/definitions/Expr"
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "iff"
+              ]
+            },
+            "right": {
+              "$ref": "#/definitions/Expr"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "left",
+            "op",
+            "right"
+          ],
+          "properties": {
+            "left": {
+              "$ref": "#/definitions/Expr"
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "eq"
+              ]
+            },
+            "right": {
+              "$ref": "#/definitions/Expr"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "left",
+            "op",
+            "right"
+          ],
+          "properties": {
+            "left": {
+              "$ref": "#/definitions/Expr"
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "lt"
+              ]
+            },
+            "right": {
+              "$ref": "#/definitions/Expr"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "left",
+            "op",
+            "right"
+          ],
+          "properties": {
+            "left": {
+              "$ref": "#/definitions/Expr"
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "le"
+              ]
+            },
+            "right": {
+              "$ref": "#/definitions/Expr"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "left",
+            "op",
+            "right"
+          ],
+          "properties": {
+            "left": {
+              "$ref": "#/definitions/Expr"
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "gt"
+              ]
+            },
+            "right": {
+              "$ref": "#/definitions/Expr"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "left",
+            "op",
+            "right"
+          ],
+          "properties": {
+            "left": {
+              "$ref": "#/definitions/Expr"
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "ge"
+              ]
+            },
+            "right": {
+              "$ref": "#/definitions/Expr"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "args",
+            "op"
+          ],
+          "properties": {
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Expr"
+              }
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "add"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "left",
+            "op",
+            "right"
+          ],
+          "properties": {
+            "left": {
+              "$ref": "#/definitions/Expr"
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "sub"
+              ]
+            },
+            "right": {
+              "$ref": "#/definitions/Expr"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "body",
+            "op",
+            "vars"
+          ],
+          "properties": {
+            "body": {
+              "$ref": "#/definitions/Expr"
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "forall"
+              ]
+            },
+            "vars": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/TypedParam"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "body",
+            "op",
+            "vars"
+          ],
+          "properties": {
+            "body": {
+              "$ref": "#/definitions/Expr"
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "exists"
+              ]
+            },
+            "vars": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/TypedParam"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Postulate": {
+      "description": "Falsifiable assumption (axiom / postulate) of an argument.",
+      "type": "object",
+      "required": [
+        "formula",
+        "id",
+        "kind",
+        "natural_text"
+      ],
+      "properties": {
+        "formula": {
+          "$ref": "#/definitions/Expr"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/definitions/PostulateKind"
+        },
+        "natural_text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "PostulateKind": {
+      "description": "Classification of a postulate into fundamental vs. scope-narrowing auxiliary/approximation.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "fundamental"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "condition_note",
+            "type"
+          ],
+          "properties": {
+            "condition_note": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "auxiliary"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "Sort": {
+      "description": "Built-in or user-declared sort.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "bool"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "int"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "real"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "name",
+            "type"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "domain"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "SortDecl": {
+      "description": "Declaration of an uninterpreted domain sort (e.g., `Person`, `Policy`).",
+      "type": "object",
+      "required": [
+        "description",
+        "name"
+      ],
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Stance": {
+      "description": "A named position adopting a set of postulates and asserting a set of claims.",
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "adopted_postulates": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "claims": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "derivation": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DerivationStep"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "SymbolDecl": {
+      "description": "Declaration of a primitive symbol (0-ary proposition/constant or n-ary predicate/function).",
+      "type": "object",
+      "required": [
+        "description",
+        "name",
+        "return_sort"
+      ],
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "params": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Sort"
+          }
+        },
+        "return_sort": {
+          "$ref": "#/definitions/Sort"
+        }
+      },
+      "additionalProperties": false
+    },
+    "TypedParam": {
+      "description": "Typed parameter used in definitions and quantifiers.",
+      "type": "object",
+      "required": [
+        "name",
+        "sort"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "sort": {
+          "$ref": "#/definitions/Sort"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

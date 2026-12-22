@@ -1,0 +1,245 @@
+{
+  "schema_version": "0.1",
+  "title": "Implicit Assumption Leap & Completion (Remote Work Productivity)",
+  "description": "Demonstrates how omitting an implicit assumption ('not high_coordination_cost(alpha)') causes a localized deductive leap at step_1 with a counterexample, and how adding it restores validity while isolating redundant postulates.",
+  "sorts": [
+    {
+      "name": "Team",
+      "description": "An engineering or research team"
+    }
+  ],
+  "symbols": [
+    {
+      "name": "remote_work",
+      "params": [{ "type": "domain", "name": "Team" }],
+      "return_sort": { "type": "bool" },
+      "description": "Team operates primarily remotely"
+    },
+    {
+      "name": "high_coordination_cost",
+      "params": [{ "type": "domain", "name": "Team" }],
+      "return_sort": { "type": "bool" },
+      "description": "Team suffers high synchronous coordination overhead"
+    },
+    {
+      "name": "deep_focus",
+      "params": [{ "type": "domain", "name": "Team" }],
+      "return_sort": { "type": "bool" },
+      "description": "Team achieves uninterrupted deep focus time"
+    },
+    {
+      "name": "net_productive",
+      "params": [{ "type": "domain", "name": "Team" }],
+      "return_sort": { "type": "bool" },
+      "description": "Team is net productive overall"
+    },
+    {
+      "name": "has_modern_laptops",
+      "params": [{ "type": "domain", "name": "Team" }],
+      "return_sort": { "type": "bool" },
+      "description": "Irrelevant hardware attribute used to test redundant postulate detection"
+    },
+    {
+      "name": "alpha",
+      "params": [],
+      "return_sort": { "type": "domain", "name": "Team" },
+      "description": "Concrete team Alpha"
+    }
+  ],
+  "definitions": [
+    {
+      "name": "balanced_remote",
+      "params": [
+        { "name": "t", "sort": { "type": "domain", "name": "Team" } }
+      ],
+      "return_sort": { "type": "bool" },
+      "body": {
+        "op": "and",
+        "args": [
+          { "op": "app", "symbol": "remote_work", "args": [{ "op": "var", "name": "t" }] },
+          {
+            "op": "not",
+            "arg": {
+              "op": "app",
+              "symbol": "high_coordination_cost",
+              "args": [{ "op": "var", "name": "t" }]
+            }
+          }
+        ]
+      },
+      "natural_text": "A team is balanced_remote iff it works remotely and does not incur high coordination cost."
+    }
+  ],
+  "postulates": [
+    {
+      "id": "p_alpha_remote",
+      "kind": { "type": "fundamental" },
+      "formula": {
+        "op": "app",
+        "symbol": "remote_work",
+        "args": [{ "op": "app", "symbol": "alpha", "args": [] }]
+      },
+      "natural_text": "Team Alpha operates remotely."
+    },
+    {
+      "id": "p_alpha_low_coord",
+      "kind": {
+        "type": "auxiliary",
+        "condition_note": "Implicit assumption made explicit: Alpha's tasks are modular with async docs"
+      },
+      "formula": {
+        "op": "not",
+        "arg": {
+          "op": "app",
+          "symbol": "high_coordination_cost",
+          "args": [{ "op": "app", "symbol": "alpha", "args": [] }]
+        }
+      },
+      "natural_text": "Team Alpha does not suffer high coordination cost."
+    },
+    {
+      "id": "p_balanced_implies_focus",
+      "kind": {
+        "type": "auxiliary",
+        "condition_note": "Assumes quiet home workspace availability"
+      },
+      "formula": {
+        "op": "forall",
+        "vars": [{ "name": "t", "sort": { "type": "domain", "name": "Team" } }],
+        "body": {
+          "op": "implies",
+          "premise": {
+            "op": "app",
+            "symbol": "balanced_remote",
+            "args": [{ "op": "var", "name": "t" }]
+          },
+          "conclusion": {
+            "op": "app",
+            "symbol": "deep_focus",
+            "args": [{ "op": "var", "name": "t" }]
+          }
+        }
+      },
+      "natural_text": "Every balanced remote team achieves deep focus."
+    },
+    {
+      "id": "p_focus_implies_productive",
+      "kind": { "type": "fundamental" },
+      "formula": {
+        "op": "forall",
+        "vars": [{ "name": "t", "sort": { "type": "domain", "name": "Team" } }],
+        "body": {
+          "op": "implies",
+          "premise": {
+            "op": "app",
+            "symbol": "deep_focus",
+            "args": [{ "op": "var", "name": "t" }]
+          },
+          "conclusion": {
+            "op": "app",
+            "symbol": "net_productive",
+            "args": [{ "op": "var", "name": "t" }]
+          }
+        }
+      },
+      "natural_text": "Every team with deep focus is net productive."
+    },
+    {
+      "id": "p_alpha_laptops",
+      "kind": {
+        "type": "auxiliary",
+        "condition_note": "Extraneous background fact"
+      },
+      "formula": {
+        "op": "app",
+        "symbol": "has_modern_laptops",
+        "args": [{ "op": "app", "symbol": "alpha", "args": [] }]
+      },
+      "natural_text": "Team Alpha has modern laptops (redundant for the deduction)."
+    }
+  ],
+  "claims": [
+    {
+      "id": "c_alpha_productive",
+      "formula": {
+        "op": "app",
+        "symbol": "net_productive",
+        "args": [{ "op": "app", "symbol": "alpha", "args": [] }]
+      },
+      "natural_text": "Team Alpha is net productive."
+    }
+  ],
+  "stances": [
+    {
+      "id": "stance_incomplete",
+      "name": "Incomplete Argument (Missing Low-Coordination Assumption)",
+      "adopted_postulates": [
+        "p_alpha_remote",
+        "p_balanced_implies_focus",
+        "p_focus_implies_productive"
+      ],
+      "claims": ["c_alpha_productive"],
+      "derivation": [
+        {
+          "id": "step_1",
+          "premises": ["p_alpha_remote", "p_balanced_implies_focus", "balanced_remote"],
+          "conclusion": {
+            "op": "app",
+            "symbol": "deep_focus",
+            "args": [{ "op": "app", "symbol": "alpha", "args": [] }]
+          },
+          "natural_text": "Leap: claims Alpha achieves deep focus without establishing low coordination cost."
+        },
+        {
+          "id": "step_2",
+          "premises": ["step_1", "p_focus_implies_productive"],
+          "conclusion": {
+            "op": "app",
+            "symbol": "net_productive",
+            "args": [{ "op": "app", "symbol": "alpha", "args": [] }]
+          },
+          "natural_text": "From deep focus, concludes Alpha is net productive."
+        }
+      ]
+    },
+    {
+      "id": "stance_completed",
+      "name": "Completed Argument (With Explicit Assumption + Redundant Fact)",
+      "adopted_postulates": [
+        "p_alpha_remote",
+        "p_alpha_low_coord",
+        "p_balanced_implies_focus",
+        "p_focus_implies_productive",
+        "p_alpha_laptops"
+      ],
+      "claims": ["c_alpha_productive"],
+      "derivation": [
+        {
+          "id": "step_1",
+          "premises": [
+            "p_alpha_remote",
+            "p_alpha_low_coord",
+            "p_balanced_implies_focus",
+            "balanced_remote"
+          ],
+          "conclusion": {
+            "op": "app",
+            "symbol": "deep_focus",
+            "args": [{ "op": "app", "symbol": "alpha", "args": [] }]
+          },
+          "natural_text": "Since Alpha is remote without high coordination cost, it is balanced_remote and achieves deep focus."
+        },
+        {
+          "id": "step_2",
+          "premises": ["step_1", "p_focus_implies_productive"],
+          "conclusion": {
+            "op": "app",
+            "symbol": "net_productive",
+            "args": [{ "op": "app", "symbol": "alpha", "args": [] }]
+          },
+          "natural_text": "Therefore Team Alpha is net productive."
+        }
+      ]
+    }
+  ]
+}

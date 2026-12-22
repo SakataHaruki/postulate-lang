@@ -1,0 +1,167 @@
+{
+  "schema_version": "0.1",
+  "title": "Remote Work Productivity Debate",
+  "description": "Two stances sharing definitions but adopting different postulates about remote work.",
+  "sorts": [
+    {
+      "name": "Team",
+      "description": "An organizational engineering or research team"
+    }
+  ],
+  "symbols": [
+    {
+      "name": "remote_work",
+      "params": [{ "type": "domain", "name": "Team" }],
+      "return_sort": { "type": "bool" },
+      "description": "Team operates primarily remotely"
+    },
+    {
+      "name": "deep_focus",
+      "params": [{ "type": "domain", "name": "Team" }],
+      "return_sort": { "type": "bool" },
+      "description": "Team achieves uninterrupted deep focus time"
+    },
+    {
+      "name": "high_coordination_cost",
+      "params": [{ "type": "domain", "name": "Team" }],
+      "return_sort": { "type": "bool" },
+      "description": "Team suffers high synchronous coordination overhead"
+    },
+    {
+      "name": "net_productive",
+      "params": [{ "type": "domain", "name": "Team" }],
+      "return_sort": { "type": "bool" },
+      "description": "Team is net productive overall"
+    },
+    {
+      "name": "alpha",
+      "params": [],
+      "return_sort": { "type": "domain", "name": "Team" },
+      "description": "Concrete team Alpha"
+    }
+  ],
+  "definitions": [
+    {
+      "name": "balanced_remote",
+      "params": [
+        { "name": "t", "sort": { "type": "domain", "name": "Team" } }
+      ],
+      "return_sort": { "type": "bool" },
+      "body": {
+        "op": "and",
+        "args": [
+          { "op": "app", "symbol": "remote_work", "args": [{ "op": "var", "name": "t" }] },
+          {
+            "op": "not",
+            "arg": {
+              "op": "app",
+              "symbol": "high_coordination_cost",
+              "args": [{ "op": "var", "name": "t" }]
+            }
+          }
+        ]
+      },
+      "natural_text": "A team is balanced_remote iff it works remotely without high coordination cost."
+    }
+  ],
+  "postulates": [
+    {
+      "id": "p_alpha_remote",
+      "kind": { "type": "fundamental" },
+      "formula": {
+        "op": "app",
+        "symbol": "remote_work",
+        "args": [{ "op": "app", "symbol": "alpha", "args": [] }]
+      },
+      "natural_text": "Team Alpha operates remotely."
+    },
+    {
+      "id": "p_remote_focus",
+      "kind": {
+        "type": "auxiliary",
+        "condition_note": "Assumes asynchronous documentation practices are mature"
+      },
+      "formula": {
+        "op": "forall",
+        "vars": [{ "name": "t", "sort": { "type": "domain", "name": "Team" } }],
+        "body": {
+          "op": "implies",
+          "premise": {
+            "op": "app",
+            "symbol": "balanced_remote",
+            "args": [{ "op": "var", "name": "t" }]
+          },
+          "conclusion": {
+            "op": "app",
+            "symbol": "deep_focus",
+            "args": [{ "op": "var", "name": "t" }]
+          }
+        }
+      },
+      "natural_text": "Every balanced remote team achieves deep focus."
+    },
+    {
+      "id": "p_focus_productive",
+      "kind": { "type": "fundamental" },
+      "formula": {
+        "op": "forall",
+        "vars": [{ "name": "t", "sort": { "type": "domain", "name": "Team" } }],
+        "body": {
+          "op": "implies",
+          "premise": {
+            "op": "app",
+            "symbol": "deep_focus",
+            "args": [{ "op": "var", "name": "t" }]
+          },
+          "conclusion": {
+            "op": "app",
+            "symbol": "net_productive",
+            "args": [{ "op": "var", "name": "t" }]
+          }
+        }
+      },
+      "natural_text": "Deep focus implies net productivity."
+    }
+  ],
+  "claims": [
+    {
+      "id": "c_alpha_productive",
+      "formula": {
+        "op": "app",
+        "symbol": "net_productive",
+        "args": [{ "op": "app", "symbol": "alpha", "args": [] }]
+      },
+      "natural_text": "Team Alpha is net productive."
+    }
+  ],
+  "stances": [
+    {
+      "id": "pro_remote",
+      "name": "Pro-Remote Stance",
+      "adopted_postulates": ["p_alpha_remote", "p_remote_focus", "p_focus_productive"],
+      "claims": ["c_alpha_productive"],
+      "derivation": [
+        {
+          "id": "step_1",
+          "premises": ["p_alpha_remote", "p_remote_focus", "balanced_remote"],
+          "conclusion": {
+            "op": "app",
+            "symbol": "deep_focus",
+            "args": [{ "op": "app", "symbol": "alpha", "args": [] }]
+          },
+          "natural_text": "Team Alpha achieves deep focus."
+        },
+        {
+          "id": "step_2",
+          "premises": ["step_1", "p_focus_productive"],
+          "conclusion": {
+            "op": "app",
+            "symbol": "net_productive",
+            "args": [{ "op": "app", "symbol": "alpha", "args": [] }]
+          },
+          "natural_text": "Therefore Team Alpha is net productive."
+        }
+      ]
+    }
+  ]
+}

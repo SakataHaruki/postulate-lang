@@ -1,0 +1,39 @@
+{
+  "schema_version": "0.1",
+  "title": "Invalid Cyclic Definition Fixture",
+  "sorts": [],
+  "symbols": [
+    {
+      "name": "P",
+      "params": [],
+      "return_sort": { "type": "bool" },
+      "description": "Primitive proposition P"
+    }
+  ],
+  "definitions": [
+    {
+      "name": "P",
+      "params": [],
+      "return_sort": { "type": "bool" },
+      "body": { "op": "bool_lit", "value": true },
+      "natural_text": "Illegal redefinition of primitive symbol P"
+    },
+    {
+      "name": "cycle_a",
+      "params": [],
+      "return_sort": { "type": "bool" },
+      "body": { "op": "app", "symbol": "cycle_b", "args": [] },
+      "natural_text": "cycle_a := cycle_b"
+    },
+    {
+      "name": "cycle_b",
+      "params": [],
+      "return_sort": { "type": "bool" },
+      "body": { "op": "not", "arg": { "op": "app", "symbol": "cycle_a", "args": [] } },
+      "natural_text": "cycle_b := not cycle_a"
+    }
+  ],
+  "postulates": [],
+  "claims": [],
+  "stances": []
+}
